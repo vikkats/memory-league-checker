@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+.DS_Store
+private/
+*.jsonl
+!examples.jsonl
+!passing.jsonl
+*.json
+*.log
+*.db
+*.sqlite*
+*.zip

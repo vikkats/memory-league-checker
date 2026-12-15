@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="28" viewBox="0 0 270 28" role="img" aria-label="Memory League Checker: Passing">
+<!-- Memory League Checker v1 -->
+<title>Memory League Checker: Passing</title>
+<rect width="270" height="28" rx="6" fill="#222135"/>
+<path fill="#8ce4c6" d="M194 0h70q6 0 6 6v16q0 6-6 6h-70Z"/>
+<path d="M9 18V9l7 6 7-6v9M9 14l7 6 7-6" fill="none" stroke="#c7acff" stroke-width="1.6"/>
+<circle cx="16" cy="8" r="1.6" fill="#8ce4c6"/>
+<g font-family="Verdana,Arial,sans-serif" font-size="12" text-anchor="middle">
+<text x="109" y="18.5" fill="#f3edff">Memory League Checker</text>
+<text x="232" y="18.5" font-weight="bold" fill="#211933">Passing</text>
+</g></svg>
