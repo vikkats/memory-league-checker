@@ -64,3 +64,13 @@ class BadgeTests(unittest.TestCase):
     def test_positive_control(self):
         self.check_cli(ROOT / "passing.jsonl", 0, "--badge")
         self.assertEqual(self.badge.read_text(), svg("Passing"))
+
+    def test_strict_options_take_precedence_over_regressions(self):
+        row = json.loads((ROOT / "examples.jsonl").read_text().splitlines()[1])
+        row["before"] = row["after"]
+        path = self.directory / "unchanged.jsonl"
+        path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        self.check_cli(path, 0, "--regressions")
+        self.check_cli(path, 1, "--ci", "--regressions")
+        self.check_cli(path, 1, "--regressions", "--badge")
+        self.assertEqual(self.badge.read_text(), svg("Failing"))

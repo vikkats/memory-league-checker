@@ -75,3 +75,29 @@ class Checker(unittest.TestCase):
         self.assertEqual(result["finding"], "Recovered")
         self.assertFalse(result["ci_fail"])
         self.assertEqual(result["regressed"], [])
+
+    def test_new_stale_id_even_with_an_existing_leak(self):
+        row = self.rows[4]
+        row["forbidden"] = ["old", "retired"]
+        row["before"]["context"] = [row["target"], "old"]
+        row["after"]["context"] = [row["target"], "old", "retired"]
+        row["after"]["input_hash"] = "new-context"
+        self.assertEqual(compare(row)["regressed"], ["Stale context"])
+        self.assertEqual(compare(row)["new_leaked_ids"], ["retired"])
+
+    def test_replacing_one_conflict_with_another(self):
+        row = self.rows[4]
+        row["forbidden"] = ["old", "retired"]
+        row["before"]["ranked"] = [["old", 0.9], [row["target"], 0.8]]
+        row["after"]["ranked"] = [["retired", 0.8], [row["target"], 0.8]]
+        self.assertEqual(compare(row)["regressed"], ["Retrieval conflict"])
+        self.assertEqual(compare(row)["new_conflicts"], ["retired"])
+
+    def test_removing_or_reordering_leaks_does_not_add_one(self):
+        row = self.rows[4]
+        row["forbidden"] = ["old", "retired"]
+        row["before"]["context"] = [row["target"], "old", "retired"]
+        for leaks in (["retired", "old"], ["retired"], []):
+            row["after"]["context"] = [row["target"], *leaks]
+            row["after"]["input_hash"] = "new-context"
+            self.assertEqual(compare(row)["regressed"], [])

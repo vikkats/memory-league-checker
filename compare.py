@@ -106,11 +106,19 @@ def compare(pair):
         signals.append("Ranking changed")
     if old["flags"] and not new["flags"]:
         signals.append("Recovered")
-    regressed = [flag for flag in new["flags"] if flag not in old["flags"]]
+    # An existing failure can hide a new offending record of the same kind.
+    new_evidence = {
+        "Stale context": set(new["leaked_ids"]) - set(old["leaked_ids"]),
+        "Retrieval conflict": set(new["conflicts"]) - set(old["conflicts"]),
+    }
+    regressed = [flag for flag in new["flags"]
+                 if flag not in old["flags"] or new_evidence.get(flag)]
     return dict(case=pair["case"], finding=headline(signals), signals=signals,
                 before=old, after=new, changed_inputs=changed,
                 model_changed=a["model"] != b["model"],
                 output_changed=output_changed, ci_fail=bool(new["flags"]),
+                new_leaked_ids=sorted(new_evidence["Stale context"]),
+                new_conflicts=sorted(new_evidence["Retrieval conflict"]),
                 regressed=regressed)
 
 
@@ -128,7 +136,7 @@ def main():
     parser.add_argument("--json", action="store_true", help="machine-readable report")
     parser.add_argument("--ci", action="store_true", help="exit 1 for any candidate failure")
     parser.add_argument("--regressions", action="store_true",
-                        help="exit 1 only for failures the baseline did not already have")
+                        help="exit 1 for new failures or newly offending IDs unless --ci or --badge is set")
     parser.add_argument("--badge", action="store_true", help="write memory-league.svg and enable CI exit codes")
     args = parser.parse_args()
     if args.badge:
@@ -177,10 +185,12 @@ def main():
             print("     Baseline", ", ".join(row["before"]["flags"]) or "none")
             print("     Target rank", info["target_rank"], "| Conflicts", info["conflicts"],
                   "| Stale IDs", info["leaked_ids"])
+            if row["new_leaked_ids"] or row["new_conflicts"]:
+                print("     New stale IDs", row["new_leaked_ids"], "| New conflicts", row["new_conflicts"])
             print("     Signals", ", ".join(row["signals"]) or "none")
-    if args.regressions:
-        return int(regressed)
-    return int((args.ci or args.badge) and failed)
+    if args.ci or args.badge:
+        return int(failed)
+    return int(args.regressions and regressed)
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ def check(revisions):
 def _active(rev, day, context, key):
     if rev["key"] != key or rev["start"] > day:
         return False
-    if rev["expiry"] is not None and day >= rev["expiry"]:
+    if rev.get("expiry") is not None and day >= rev["expiry"]:
         return False
     return rev["context"] in (context, "*")
 
@@ -99,7 +99,7 @@ def newest_only(revisions, day, key, honour_expiry=True):
             picked = rev
     if picked is None:
         return None
-    if honour_expiry and picked["expiry"] is not None and day >= picked["expiry"]:
+    if honour_expiry and picked.get("expiry") is not None and day >= picked["expiry"]:
         return None
     return picked["value"]
 

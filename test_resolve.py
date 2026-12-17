@@ -64,3 +64,9 @@ class PreferenceLog(unittest.TestCase):
             resolve([broken], 6, HOME, LANGUAGE)
         with self.assertRaises(ValueError):
             resolve([GREEK], True, HOME, LANGUAGE)
+
+    def test_no_expiry_field_means_permanent(self):
+        base = dict(GREEK)
+        del base["expiry"]
+        self.assertEqual(resolve([base, ENGLISH], 8, HOME, LANGUAGE), "Greek")
+        self.assertEqual(newest_only([base], 8, LANGUAGE), "Greek")
