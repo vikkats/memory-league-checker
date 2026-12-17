@@ -5,9 +5,11 @@ Python 3.10+ and its standard library are enough. Unzip and run locally.
     python3 compare.py examples.jsonl
     python3 compare.py examples.jsonl --json
     python3 compare.py examples.jsonl --ci
-    python3 -B -m unittest test_compare
+    python3 compare.py examples.jsonl --regressions
+    python3 resolve.py
+    python3 -B -m unittest
 
-The five fictional examples include four deliberately failing candidates. In order, expect a retrieval conflict with stale context, a stale backfill, output drift on matched inputs, a prompt change during a model swap, and a passing control. The last example changes the model while preserving the answer. No model is called. No trace is uploaded. Reports include case and document IDs, so keep reports and logs private.
+The five fictional examples include four deliberately failing candidates. In order, expect a retrieval conflict with stale context, a stale backfill, an incorrect answer on matched inputs (output drift is a signal), an incorrect answer after a prompt change, and a passing control. The last example changes the model while preserving the answer. The text report says the model changed. No model is called. No trace is uploaded. Reports include case and document IDs, so keep reports and logs private.
 
 ## Bring a labelled pair
 
@@ -22,8 +24,10 @@ Copy one JSON line per case. Keep IDs opaque and omit customer text. Use a singl
 
 ## Read the report
 
-The first line names the main finding. JSON includes all candidate signals, baseline and candidate failures, target rank, conflicting IDs, leaked IDs and input differences. A forbidden item above the target triggers a conflict even when later filtered. A forbidden ID in the final prompt triggers a stale-context finding even when the answer looks right. Missing evidence and wrong answers also fail the candidate.
+The first line names the main finding. A hard failure outranks score noise and input changes. JSON includes candidate signals, baseline flags, `regressed` (candidate flags the baseline did not have), target rank, conflicting IDs, leaked IDs and input differences. A forbidden item that outranks or ties the target is a conflict even when later filtered. A missing target is not also called a conflict. A forbidden ID in the final prompt triggers a stale-context finding even when the answer looks right. Missing evidence and wrong answers also fail the candidate.
 
 When the input, ordered IDs and settings match, a different answer is marked as output drift. Check `model_changed` and repeat matched trials to distinguish model changes from sampling noise. Changed inputs prevent an isolated drift claim. The tool does not evaluate semantic similarity or prove causation.
 
-With --ci or --badge the exit code is 1 for any candidate failure, including failures already present in the baseline. A changed input alone is informational. A passing suite exits 0. Malformed input exits 2 with or without --ci. Do not use the deliberately failing fixture suite as a production gate.
+With --ci or --badge the exit code is 1 for any candidate failure, including failures already present in the baseline. With --regressions the exit code is 1 only for flags in `regressed`. A changed input alone is informational. A passing suite exits 0. Malformed input exits 2. A missing file is an input error without a line number. Do not use the deliberately failing fixture suite as a production gate.
+
+`resolve.py` is the preference log. Resolve at day `d` as the newest active revision whose start is at most `d` and whose expiry is absent or greater than `d`, in the requested context or in `*`. A null value is a clear and beats older sets. `merge` restores a backup by id. Replacing the log with the backup is the failure the clear case is there to catch.

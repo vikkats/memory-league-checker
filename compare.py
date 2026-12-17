@@ -46,12 +46,27 @@ def validate(pair):
             last = score
 
 
+HARD = (
+    "Target missing from retrieval",
+    "Retrieval conflict",
+    "Stale context",
+    "Target missing from context",
+    "Incorrect answer",
+)
+INFO = ("Output drift", "Changed inputs", "Ranking changed", "Recovered")
+
+
 def inspect(r, pair):
     target = pair["target"]
     banned = set(pair["forbidden"])
     hits = [h[0] for h in r["ranked"]]
     rank = hits.index(target) + 1 if target in hits else None
-    ahead = [h for h in hits[:rank-1 if rank else len(hits)] if h in banned]
+    # A tied forbidden record conflicts even when the exporter listed it second.
+    # A missing target is not "outranked"; that failure has its own flag.
+    ahead = []
+    if rank:
+        target_score = r["ranked"][rank - 1][1]
+        ahead = [name for name, score in r["ranked"] if name in banned and score >= target_score]
     leaks = [h for h in r["context"] if h in banned]
     flags = []
     if not rank:
@@ -65,6 +80,15 @@ def inspect(r, pair):
     if r["answer"] != pair["expected"]:
         flags.append("Incorrect answer")
     return dict(flags=flags, target_rank=rank, conflicts=ahead, leaked_ids=leaks)
+
+
+def headline(signals):
+    if "Recovered" in signals:
+        return "Recovered"
+    for name in HARD + INFO:
+        if name in signals:
+            return name
+    return "Stable"
 
 
 def compare(pair):
@@ -82,12 +106,12 @@ def compare(pair):
         signals.append("Ranking changed")
     if old["flags"] and not new["flags"]:
         signals.append("Recovered")
-    finding = next((f for f in signals if f != "Incorrect answer"),
-                   "Incorrect answer" if signals else "Stable")
-    return dict(case=pair["case"], finding=finding, signals=signals,
+    regressed = [flag for flag in new["flags"] if flag not in old["flags"]]
+    return dict(case=pair["case"], finding=headline(signals), signals=signals,
                 before=old, after=new, changed_inputs=changed,
                 model_changed=a["model"] != b["model"],
-                output_changed=output_changed, ci_fail=bool(new["flags"]))
+                output_changed=output_changed, ci_fail=bool(new["flags"]),
+                regressed=regressed)
 
 
 def unique_keys(items):
@@ -103,6 +127,8 @@ def main():
     parser.add_argument("pairs")
     parser.add_argument("--json", action="store_true", help="machine-readable report")
     parser.add_argument("--ci", action="store_true", help="exit 1 for any candidate failure")
+    parser.add_argument("--regressions", action="store_true",
+                        help="exit 1 only for failures the baseline did not already have")
     parser.add_argument("--badge", action="store_true", help="write memory-league.svg and enable CI exit codes")
     args = parser.parse_args()
     if args.badge:
@@ -123,7 +149,8 @@ def main():
                 results.append(row)
         require(bool(results), "empty suite")
     except (OSError, ValueError, OverflowError, RecursionError) as error:
-        print(f"Input error near line {n}: {error}", file=sys.stderr)
+        where = f"near line {n}: " if n else ""
+        print(f"Input error {where}{error}", file=sys.stderr)
         if args.badge:
             try:
                 write_badge("Invalid", args.pairs)
@@ -131,6 +158,7 @@ def main():
                 print(f"Badge error: {exc}", file=sys.stderr)
         return 2
     failed = any(row["ci_fail"] for row in results)
+    regressed = any(row["regressed"] for row in results)
     if args.badge:
         try:
             write_badge("Failing" if failed else "Passing", args.pairs)
@@ -141,11 +169,17 @@ def main():
         print(json.dumps(results, indent=2))
     else:
         for row in results:
-            print(row["case"], " ", row["finding"])
+            print(f"{row['case']}  {row['finding']}")
             info = row["after"]
+            print("     Candidate", "FAIL" if row["ci_fail"] else "PASS",
+                  "| Regression", "yes" if row["regressed"] else "no",
+                  "| Model", "changed" if row["model_changed"] else "same")
+            print("     Baseline", ", ".join(row["before"]["flags"]) or "none")
             print("     Target rank", info["target_rank"], "| Conflicts", info["conflicts"],
-                  "| Stale IDs", info["leaked_ids"], "| Candidate", "FAIL" if row["ci_fail"] else "PASS")
+                  "| Stale IDs", info["leaked_ids"])
             print("     Signals", ", ".join(row["signals"]) or "none")
+    if args.regressions:
+        return int(regressed)
     return int((args.ci or args.badge) and failed)
 
 

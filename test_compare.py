@@ -9,7 +9,11 @@ class Checker(unittest.TestCase):
 
     def test_examples(self):
         results = list(map(compare, self.rows))
-        self.assertEqual([r["finding"] for r in results], ["Retrieval conflict", "Stale context", "Output drift", "Changed inputs", "Stable"])
+        self.assertEqual([r["finding"] for r in results], ["Retrieval conflict", "Stale context", "Incorrect answer", "Incorrect answer", "Stable"])
+        self.assertIn("Output drift", results[2]["signals"])
+        self.assertIn("Changed inputs", results[3]["signals"])
+        self.assertTrue(results[4]["model_changed"])
+        self.assertFalse(results[4]["regressed"])
         self.assertEqual([r["ci_fail"] for r in results], [True]*4+[False])
         self.assertEqual(results[0]["after"]["target_rank"], 2)
         self.assertEqual(results[0]["after"]["leaked_ids"], ["pro-v2"])
@@ -43,4 +47,31 @@ class Checker(unittest.TestCase):
         x = self.rows[2]
         x["after"]["model"] = x["before"]["model"]
         self.assertFalse(compare(x)["model_changed"])
-        self.assertEqual(compare(x)["finding"], "Output drift")
+        self.assertEqual(compare(x)["finding"], "Incorrect answer")
+        self.assertIn("Output drift", compare(x)["signals"])
+
+    def test_score_noise_does_not_hide_a_wrong_answer(self):
+        x = self.rows[4]
+        x["before"]["answer"] = "PNG"
+        x["after"]["answer"] = "PNG"
+        x["after"]["ranked"] = [["format-v2", 0.960], ["format-v1", 0.79]]
+        result = compare(x)
+        self.assertEqual(result["finding"], "Incorrect answer")
+        self.assertTrue(result["ci_fail"])
+        self.assertEqual(result["regressed"], [])
+
+    def test_tied_forbidden_record_conflicts(self):
+        x = self.rows[4]
+        x["after"]["ranked"] = [["format-v2", 0.9], ["format-v1", 0.9]]
+        self.assertEqual(compare(x)["after"]["conflicts"], ["format-v1"])
+        self.assertTrue(compare(x)["ci_fail"])
+
+    def test_recovered_fix_is_not_called_drift(self):
+        x = self.rows[2]
+        x["before"]["answer"] = "9"
+        x["after"]["answer"] = x["expected"]
+        x["after"]["model"] = x["before"]["model"]
+        result = compare(x)
+        self.assertEqual(result["finding"], "Recovered")
+        self.assertFalse(result["ci_fail"])
+        self.assertEqual(result["regressed"], [])
