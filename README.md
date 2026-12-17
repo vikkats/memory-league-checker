@@ -1,10 +1,10 @@
 # Memory League Checker
 
-[![Memory League Checker](./memory-league.svg)](https://memory-league.abracadabra0.chatgpt.site/#kit)
+[![Memory League Checker](./memory-league.svg)](https://memory-league.pages.dev/#kit)
 
 An AI can answer correctly while an obsolete fact sits in its prompt. Catch that leak before a release. Compare two labelled traces locally, see which record changed, and fail CI on new regressions even when the baseline already has known issues.
 
-[Play the three challenges](https://memory-league.abracadabra0.chatgpt.site/#arena) · [Inspect a four-way release](https://memory-league.abracadabra0.chatgpt.site/#release)
+[Play the three challenges](https://memory-league.pages.dev/#arena) · [Inspect a four-way release](https://memory-league.pages.dev/#release)
 
 Python 3.10+ and the standard library. No network, model calls or API keys. The included preference log also checks temporary overrides, backup restoration and context boundaries.
 
@@ -64,7 +64,7 @@ from resolve import merge, resolve
 Run `--badge` on your own suite from the repository root. Commit only the generated `memory-league.svg` and this Markdown to share the result.
 
 ```md
-[![Memory League Checker](./memory-league.svg)](https://memory-league.abracadabra0.chatgpt.site/#kit)
+[![Memory League Checker](./memory-league.svg)](https://memory-league.pages.dev/#kit)
 ```
 
 The SVG contains only the checker name and status. A failed suite writes **Failing** and unreadable or malformed data writes **Invalid**. Re-run after changes and commit the updated badge even on failure. This is a local snapshot. Anyone can edit it. For a pull request, run `--regressions` and check its exit status. Use `--ci` when the candidate itself must be clean.
@@ -72,4 +72,4 @@ The SVG contains only the checker name and status. A failed suite writes **Faili
 
 ## Changing two things at once?
 
-Try the [free four-way preview](https://memory-league.abracadabra0.chatgpt.site/#pack). In a deliberately constructed case, both upgrades pass five trials separately and fail four together. The Season 1 Release Pack ($49) adds a flat trace importer, per-trial comparisons with an imperfect baseline, and 24 labelled scenarios. The paired checker above stays free.
+Try the [free four-way preview](https://memory-league.pages.dev/#pack). In a deliberately constructed case, both upgrades pass five trials separately and fail four together. The Season 1 Release Pack ($49) adds a flat trace importer, per-trial comparisons with an imperfect baseline, and 24 labelled scenarios. The paired checker above stays free.
