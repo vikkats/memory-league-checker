@@ -27,6 +27,14 @@ class PreferenceLog(unittest.TestCase):
         merged = merge([GREEK, CLEAR], [GREEK])
         self.assertEqual([rev["id"] for rev in merged], ["g", "c"])
 
+    def test_same_day_clear_survives_an_older_restored_set(self):
+        greek = dict(GREEK, start=6)
+        clear = dict(CLEAR, start=6)
+        self.assertIsNone(resolve([greek, clear], 9, HOME, LANGUAGE))
+        restored = merge([clear], [greek])
+        self.assertEqual([rev["id"] for rev in restored], ["g", "c"])
+        self.assertIsNone(resolve(restored, 9, HOME, LANGUAGE))
+
     def test_context_does_not_leak(self):
         log = [GREEK, WORK_ENGLISH]
         self.assertEqual(resolve(log, 3, HOME, LANGUAGE), "Greek")

@@ -65,19 +65,17 @@ def resolve(revisions, day, context, key):
 
 
 def merge(current, backup):
-    """Restore by appending backup revisions this log does not already have.
+    """Restore an older snapshot into the current log.
 
-    A later clear is never deleted to make room for an older copy.
+    Revisions only the backup has are placed first. The current log stays
+    after them, so a same-day clear is not overturned by an older set that
+    the backup still contains. The same id keeps the current revision.
     """
     check(current)
     check(backup)
-    seen = {rev["id"] for rev in current}
-    merged = list(current)
-    for rev in backup:
-        if rev["id"] not in seen:
-            merged.append(rev)
-            seen.add(rev["id"])
-    return merged
+    current_ids = {rev["id"] for rev in current}
+    older = [rev for rev in backup if rev["id"] not in current_ids]
+    return older + list(current)
 
 
 def replace_with_backup(backup):

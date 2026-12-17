@@ -51,7 +51,7 @@ Import the log from your own store:
 from resolve import merge, resolve
 ```
 
-`resolve(revisions, day, context, key)` returns the value in force. A revision with `"value": null` is a clear. `expiry` is exclusive. `merge` appends backup revisions whose ids are new and does not delete a later clear.
+`resolve(revisions, day, context, key)` returns the value in force. A revision with `"value": null` is a clear. `expiry` is exclusive. On one day, the later revision in the log wins. `merge` puts backup-only revisions in front of the current log, so restoring an older same-day set does not overturn a clear. The same id keeps the current revision.
 
 ## Add a README badge
 
